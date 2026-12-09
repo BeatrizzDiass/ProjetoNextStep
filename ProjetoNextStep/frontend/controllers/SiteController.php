@@ -15,6 +15,11 @@ use frontend\models\PasswordResetRequestForm;
 use frontend\models\ResetPasswordForm;
 use frontend\models\SignupForm;
 use frontend\models\ContactForm;
+use common\models\Produtos;
+use common\models\Marcas;
+use common\models\Categorias;
+use yii\helpers\ArrayHelper;
+
 
 /**
  * Site controller
@@ -75,7 +80,29 @@ class SiteController extends Controller
      */
     public function actionIndex()
     {
-        return $this->render('index');
+        $pesquisa = Yii::$app->request->get('pesquisa');
+        $categoriaId = Yii::$app->request->get('categoria');
+        $marcaId = Yii::$app->request->get('marca');
+
+        $query = Produtos::find();
+
+        if (!empty($pesquisa)) {
+            $query->andWhere(['like', 'nome', $pesquisa]);
+        }
+
+        if (!empty($categoriaId)) {
+            $query->andWhere(['categorias_id' => $categoriaId]);
+        }
+
+        if (!empty($marcaId)) {
+            $query->andWhere(['marcas_id' => $marcaId]);
+        }
+
+        return $this->render('index', [
+            'produtos' => $query->all(),
+            'categorias' => Categorias::find()->all(),
+            'marcas' => Marcas::find()->all(),
+        ]);
     }
 
     /**

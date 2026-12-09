@@ -11,31 +11,40 @@ $this->title = 'Login';
 $this->params['breadcrumbs'][] = $this->title;
 ?>
 <div class="site-login">
-    <h1><?= Html::encode($this->title) ?></h1>
+    <div class="row justify-content-center mt-5 pt-5">
+        <div class="col-md-8 col-lg-5">
 
-    <p>Please fill out the following fields to login:</p>
+            <div class="card shadow-sm">
+                <div class="card-body p-4">
 
-    <div class="row">
-        <div class="col-lg-5">
-            <?php $form = ActiveForm::begin(['id' => 'login-form']); ?>
+                    <h1 class="h3 mb-4 text-center"><?= Html::encode($this->title) ?></h1>
 
-                <?= $form->field($model, 'username')->textInput(['autofocus' => true]) ?>
+                    <?php $form = ActiveForm::begin(['id' => 'login-form']); ?>
 
-                <?= $form->field($model, 'password')->passwordInput() ?>
+                    <?= $form->field($model, 'username')->textInput(['autofocus' => true]) ?>
 
-                <?= $form->field($model, 'rememberMe')->checkbox() ?>
+                    <?= $form->field($model, 'password')->passwordInput() ?>
 
-                <div class="my-1 mx-0" style="color:#999;">
-                    If you forgot your password you can <?= Html::a('reset it', ['site/request-password-reset']) ?>.
-                    <br>
-                    Need new verification email? <?= Html::a('Resend', ['site/resend-verification-email']) ?>
+                    <?= $form->field($model, 'rememberMe')->checkbox() ?>
+
+                    <div class="form-group mb-3">
+                        <?= Html::submitButton('Login', [
+                            'class' => 'btn w-100',
+                            'style' => 'background-color: var(--bs-gray-400);',
+                            'name' => 'login-button',
+                        ]) ?>
+                    </div>
+
+                    <div class="text-center small" style="color:#999;">
+                        Se te esqueceste da palavra-passe podes <?= Html::a('redefini-la', ['site/request-password-reset']) ?>.
+                        <br>
+                    </div>
+
+                    <?php ActiveForm::end(); ?>
+
                 </div>
+            </div>
 
-                <div class="form-group">
-                    <?= Html::submitButton('Login', ['class' => 'btn btn-primary', 'name' => 'login-button']) ?>
-                </div>
-
-            <?php ActiveForm::end(); ?>
         </div>
     </div>
 </div>

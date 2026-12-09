@@ -90,14 +90,21 @@ a.desc:after {
     outline: none;
 }
 
-/* style breadcrumb widget as in previous bootstrap versions */
-.breadcrumb {
-    background-color: var(--bs-gray-200);
-    border-radius: .25rem;
-    padding: .75rem 1rem;
+
+/* navbar a preto */
+.navbarcolor .nav-link,
+.navbarcolor .navbar-brand,
+.navbarcolor .dropdown-toggle,
+.navbarcolor .navbar-toggler {
+    color: black !important;
 }
 
-.breadcrumb-item > a
-{
-    text-decoration: none;
+.navbarcolor .nav-link:hover,
+.navbarcolor .nav-link:focus {
+    color: #333 !important;
+}
+
+.navbarcolor .dropdown-item,
+.navbarcolor .dropdown-menu form > button {
+    color: black;
 }

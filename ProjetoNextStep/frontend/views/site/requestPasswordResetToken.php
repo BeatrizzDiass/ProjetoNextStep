@@ -7,25 +7,41 @@
 use yii\bootstrap5\Html;
 use yii\bootstrap5\ActiveForm;
 
-$this->title = 'Request password reset';
+$this->title = 'Recuperar palavra-passe';
 $this->params['breadcrumbs'][] = $this->title;
 ?>
 <div class="site-request-password-reset">
-    <h1><?= Html::encode($this->title) ?></h1>
+    <div class="row justify-content-center mt-5 pt-5">
+        <div class="col-md-8 col-lg-5">
 
-    <p>Please fill out your email. A link to reset password will be sent there.</p>
+            <div class="card shadow-sm">
+                <div class="card-body p-4">
 
-    <div class="row">
-        <div class="col-lg-5">
-            <?php $form = ActiveForm::begin(['id' => 'request-password-reset-form']); ?>
+                    <h1 class="h3 mb-2 text-center"><?= Html::encode($this->title) ?></h1>
+                    <p class="text-muted text-center mb-4">
+                        Indica o teu email. Vamos enviar-te um link para redefinires a palavra-passe.
+                    </p>
 
-                <?= $form->field($model, 'email')->textInput(['autofocus' => true]) ?>
+                    <?php $form = ActiveForm::begin(['id' => 'request-password-reset-form']); ?>
 
-                <div class="form-group">
-                    <?= Html::submitButton('Send', ['class' => 'btn btn-primary']) ?>
+                    <?= $form->field($model, 'email')->textInput(['autofocus' => true]) ?>
+
+                    <div class="form-group mb-3">
+                        <?= Html::submitButton('Enviar', [
+                            'class' => 'btn w-100',
+                            'style' => 'background-color: var(--bs-gray-400);',
+                        ]) ?>
+                    </div>
+
+                    <div class="text-center small" style="color:#999;">
+                        Lembraste-te da palavra-passe? <?= Html::a('Inicia sessão', ['site/login']) ?>
+                    </div>
+
+                    <?php ActiveForm::end(); ?>
+
                 </div>
+            </div>
 
-            <?php ActiveForm::end(); ?>
         </div>
     </div>
 </div>
