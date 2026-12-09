@@ -1,0 +1,196 @@
+<?php
+namespace backend\modules\api\controllers;
+
+use common\models\Carrinhos;
+use common\models\Linhacarrinhos;
+use common\models\Produtos;
+use yii\filters\auth\QueryParamAuth;
+
+class CarrinhoController extends \yii\rest\ActiveController
+{
+    public $modelClass = 'common\models\Carrinhos';
+
+    const ESTADO_ATIVO = 'ativo';
+    const ESTADO_PAGO = 'pago';
+
+    public function behaviors()
+    {
+        $behaviors = parent::behaviors();
+
+        $behaviors['authenticator'] = [
+            'class' => QueryParamAuth::class,
+            'only' => [
+                'getcarrinhouser',
+                'postprodutocarrinho',
+                'putprodutocarrinho',
+                'deleteprodutocarrinho',
+                'postfinalizar',
+            ],
+        ];
+
+        return $behaviors;
+    }
+
+    // GET /api/carrinhos/user/{user_id}
+    // Devolve o carrinho ATIVO do utilizador (cria um novo se não existir)
+    public function actionGetcarrinhouser($user_id)
+    {
+        if ((int) \Yii::$app->user->id !== (int) $user_id) {
+            throw new \yii\web\ForbiddenHttpException('Não podes ver o carrinho de outro utilizador.');
+        }
+
+        $carrinho = Carrinhos::findOne(['user_id' => $user_id, 'estado' => self::ESTADO_ATIVO]);
+
+        if ($carrinho === null) {
+            $carrinho = new Carrinhos();
+            $carrinho->user_id = $user_id;
+            $carrinho->estado = self::ESTADO_ATIVO;
+            if (!$carrinho->save()) {
+                \Yii::$app->response->statusCode = 400;
+                return $carrinho->errors;
+            }
+        }
+
+        return $this->formatarCarrinho($carrinho);
+    }
+
+    // POST /api/carrinhos/{id}/produtos
+    public function actionPostprodutocarrinho($id)
+    {
+        $carrinho = $this->encontrarCarrinho($id);
+
+        $produtos_id = \Yii::$app->request->post('produtos_id');
+        $quantidade = (int) (\Yii::$app->request->post('quantidade') ?: 1);
+
+        if (Produtos::findOne($produtos_id) === null) {
+            throw new \yii\web\NotFoundHttpException('Produto não encontrado.');
+        }
+        if ($quantidade < 1) {
+            throw new \yii\web\BadRequestHttpException('A quantidade tem de ser pelo menos 1.');
+        }
+
+        // se o produto já está no carrinho, soma a quantidade
+        $linha = Linhacarrinhos::findOne(['carrinhos_id' => $carrinho->id, 'produtos_id' => $produtos_id]);
+        if ($linha === null) {
+            $linha = new Linhacarrinhos();
+            $linha->carrinhos_id = $carrinho->id;
+            $linha->produtos_id = $produtos_id;
+            $linha->quantidade = $quantidade;
+        } else {
+            $linha->quantidade += $quantidade;
+        }
+
+        if (!$linha->save()) {
+            \Yii::$app->response->statusCode = 400;
+            return $linha->errors;
+        }
+
+        \Yii::$app->response->statusCode = 201;
+        return $this->formatarCarrinho($carrinho);
+    }
+
+    // PUT /api/carrinhos/{id}/produtos/{produtos_id}
+    public function actionPutprodutocarrinho($id, $produtos_id)
+    {
+        $carrinho = $this->encontrarCarrinho($id);
+        $quantidade = (int) \Yii::$app->request->post('quantidade');
+
+        $linha = Linhacarrinhos::findOne(['carrinhos_id' => $carrinho->id, 'produtos_id' => $produtos_id]);
+        if ($linha === null) {
+            throw new \yii\web\NotFoundHttpException('Produto não está no carrinho.');
+        }
+
+        // quantidade 0 ou menos remove a linha
+        if ($quantidade < 1) {
+            $linha->delete();
+        } else {
+            $linha->quantidade = $quantidade;
+            if (!$linha->save()) {
+                \Yii::$app->response->statusCode = 400;
+                return $linha->errors;
+            }
+        }
+
+        return $this->formatarCarrinho($carrinho);
+    }
+
+    // DELETE /api/carrinhos/{id}/produtos/{produtos_id}
+    public function actionDeleteprodutocarrinho($id, $produtos_id)
+    {
+        $carrinho = $this->encontrarCarrinho($id);
+
+        $apagadas = Linhacarrinhos::deleteAll(['carrinhos_id' => $carrinho->id, 'produtos_id' => $produtos_id]);
+        if ($apagadas === 0) {
+            throw new \yii\web\NotFoundHttpException('Produto não está no carrinho.');
+        }
+
+        return $this->formatarCarrinho($carrinho);
+    }
+
+    // POST /api/carrinhos/{id}/finalizar
+    // Chamar quando a encomenda fica feita: o carrinho passa a 'pago'
+    public function actionPostfinalizar($id)
+    {
+        $carrinho = $this->encontrarCarrinho($id);
+
+        if (!Linhacarrinhos::find()->where(['carrinhos_id' => $carrinho->id])->exists()) {
+            throw new \yii\web\BadRequestHttpException('O carrinho está vazio.');
+        }
+
+        // AQUI: cria a encomenda (model Encomendas) com as linhas do carrinho, se ainda não o fazes noutro sítio
+
+        $carrinho->estado = self::ESTADO_PAGO;
+        if (!$carrinho->save()) {
+            \Yii::$app->response->statusCode = 400;
+            return $carrinho->errors;
+        }
+
+        return $this->formatarCarrinho($carrinho);
+    }
+
+    // ---------- auxiliares ----------
+
+    // só encontra carrinhos ativos que pertencem ao utilizador autenticado
+    private function encontrarCarrinho($id)
+    {
+        $carrinho = Carrinhos::findOne([
+            'id' => $id,
+            'user_id' => \Yii::$app->user->id,
+            'estado' => self::ESTADO_ATIVO,
+        ]);
+        if ($carrinho === null) {
+            throw new \yii\web\NotFoundHttpException('Carrinho não encontrado ou já não está ativo.');
+        }
+        return $carrinho;
+    }
+
+    // devolve o carrinho com as linhas e o total calculado no servidor
+    private function formatarCarrinho($carrinho)
+    {
+        $linhas = [];
+        $total = 0;
+
+        foreach (Linhacarrinhos::find()->where(['carrinhos_id' => $carrinho->id])->all() as $linha) {
+            $produto = Produtos::findOne($linha->produtos_id);
+            $preco = $produto ? (float) $produto->preco : 0;
+            $subtotal = $preco * $linha->quantidade;
+            $total += $subtotal;
+
+            $linhas[] = [
+                'produtos_id' => $linha->produtos_id,
+                'nome' => $produto->nome ?? null,
+                'preco' => $preco,
+                'quantidade' => $linha->quantidade,
+                'subtotal' => $subtotal,
+            ];
+        }
+
+        return [
+            'id' => $carrinho->id,
+            'user_id' => $carrinho->user_id,
+            'estado' => $carrinho->estado,
+            'linhas' => $linhas,
+            'total' => $total,
+        ];
+    }
+}

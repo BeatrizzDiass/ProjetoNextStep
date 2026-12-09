@@ -1,0 +1,113 @@
+<?php
+namespace backend\modules\api\controllers;
+
+use common\models\Linhascarrinho;
+use common\models\Produtos;
+use yii\filters\auth\QueryParamAuth;
+
+class EncomendaController extends \yii\rest\ActiveController
+{
+    public $modelClass = 'common\models\Encomendas';
+
+    public function behaviors()
+    {
+        $behaviors = parent::behaviors();
+
+        $behaviors['authenticator'] = [
+            'class' => QueryParamAuth::class,
+            'only' => ['postencomendas', 'delete', 'getencomendasuser'], // Ações que requerem autenticação
+        ];
+
+        return $behaviors;
+    }
+
+
+    // Criar encomenda
+    // URL: POST /api/encomendas   body: carrinhos_id, metodopagamentos_id, user_id
+    public function actionPostencomendas()
+    {
+        $carrinhos_id = \Yii::$app->request->post('carrinhos_id');
+
+        $linhascarrinho = Linhascarrinho::find()
+            ->where(['carrinho_id' => $carrinhos_id])
+            ->all();
+
+        if (empty($linhascarrinho)) {
+            throw new \yii\web\BadRequestHttpException('O carrinho está vazio.');
+        }
+
+        // 1. verificar o stock de todos os produtos antes de mexer em qualquer coisa
+        $total = 0;
+        foreach ($linhascarrinho as $linha) {
+            $produto = Produtos::findOne($linha->produtos_id);
+            if ($produto === null) {
+                throw new \yii\web\NotFoundHttpException('Produto não encontrado para a linha do carrinho.');
+            }
+            if ($produto->stock < $linha->quantidade) {
+                throw new \yii\web\BadRequestHttpException('Stock insuficiente para o produto: ' . $produto->nome);
+            }
+            $total += $linha->total;
+        }
+
+        // 2. gravar a encomenda (total calculado no servidor)
+        $encomendasmodel = new $this->modelClass;
+        $encomendasmodel->dataCriacao = date('Y-m-d H:i:s');
+        $encomendasmodel->total = $total;
+        $encomendasmodel->user_id = \Yii::$app->request->post('user_id');
+        $encomendasmodel->metodopagamentos_id = \Yii::$app->request->post('metodopagamentos_id');
+        $encomendasmodel->carrinhos_id = $carrinhos_id;
+
+        if (!$encomendasmodel->save()) {
+            \Yii::$app->response->statusCode = 400;
+            return $encomendasmodel->errors;
+        }
+
+        // 3. descontar o stock
+        foreach ($linhascarrinho as $linha) {
+            $produto = Produtos::findOne($linha->produtos_id);
+            $produto->stock -= $linha->quantidade;
+            $produto->save(false);
+        }
+
+        \Yii::$app->response->statusCode = 201;
+        return $encomendasmodel;
+    }
+
+    // Apagar encomenda (repõe o stock)
+    // URL: DELETE /api/encomendas/{id}
+    public function actionDelete($id)
+    {
+        $encomenda = $this->modelClass::findOne($id);
+        if ($encomenda === null) {
+            throw new \yii\web\NotFoundHttpException('Encomenda não encontrada.');
+        }
+
+        // repor o stock com base nas linhas do carrinho da encomenda
+        $linhascarrinho = Linhascarrinho::find()
+            ->where(['carrinho_id' => $encomenda->carrinhos_id])
+            ->all();
+
+        foreach ($linhascarrinho as $linha) {
+            $produto = Produtos::findOne($linha->produtos_id);
+            if ($produto) {
+                $produto->stock += $linha->quantidade;
+                $produto->save(false);
+            }
+        }
+
+        $encomenda->delete();
+
+        \Yii::$app->response->statusCode = 204;
+        return null;
+    }
+
+    // Encomendas de um utilizador
+    // URL: GET /api/encomendas/user/{user_id}
+    public function actionGetencomendasuser($user_id)
+    {
+        return $this->modelClass::find()
+            ->where(['user_id' => $user_id])
+            ->orderBy(['id' => SORT_DESC])
+            ->all();
+    }
+}

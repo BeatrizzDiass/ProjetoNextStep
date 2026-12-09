@@ -20,6 +20,7 @@ AppAsset::register($this);
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
     <?php $this->registerCsrfMetaTags() ?>
     <title><?= Html::encode($this->title) ?></title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <?php $this->head() ?>
 </head>
 <body class="d-flex flex-column h-100">
@@ -27,45 +28,69 @@ AppAsset::register($this);
 
 <header>
     <?php
+    // Logótipo + nome da loja
+    $brand = Html::img('@web/img/logo.png', [
+        'alt' => Yii::$app->name,
+        'style' => 'height: 60px; width: auto;',
+    ]);
+
     NavBar::begin([
-        'brandLabel' => Yii::$app->name,
+        'brandLabel' => $brand,
         'brandUrl' => Yii::$app->homeUrl,
         'options' => [
-            'class' => 'navbar navbar-expand-md navbar-dark bg-dark fixed-top',
+            'class' => 'navbar navbar-expand-md navbar-light fixed-top navbarcolor',
+            'style' => 'background-color: var(--bs-gray-400);',
         ],
+        'innerContainerOptions' => ['class' => 'container'],
     ]);
-    $menuItems = [
-        ['label' => 'Home', 'url' => ['/site/index']],
-        ['label' => 'About', 'url' => ['/site/about']],
-        ['label' => 'Contact', 'url' => ['/site/contact']],
-    ];
+
+    // Menu do utilizador (dropdown)
     if (Yii::$app->user->isGuest) {
-        $menuItems[] = ['label' => 'Signup', 'url' => ['/site/signup']];
+        $userItem = [
+            'label' => '<i class="bi bi-person-circle"></i> User',
+            'encode' => false,
+            'items' => [
+                ['label' => '<i class="bi bi-box-arrow-in-right"></i> Login', 'url' => ['/site/login'], 'encode' => false],
+                ['label' => '<i class="bi bi-person-plus"></i> Registar', 'url' => ['/site/signup'], 'encode' => false],
+            ],
+        ];
+    } else {
+        $userItem = [
+            'label' => '<i class="bi bi-person-circle"></i> ' . Html::encode(Yii::$app->user->identity->username),
+            'encode' => false,
+            'items' => [
+                ['label' => '<i class="bi bi-star"></i> As minhas avaliações', 'url' => ['/avaliacoes/index'], 'encode' => false, 'linkOptions' => ['class' => 'text-dark']],
+                ['label' => '<i class="bi bi-chat-dots"></i> Os meus comentários', 'url' => ['/comentarios/index'], 'encode' => false, 'linkOptions' => ['class' => 'text-dark']],
+                ['label' => '<i class="bi bi-box-seam"></i> As minhas encomendas', 'url' => ['/encomendas/index'], 'encode' => false, 'linkOptions' => ['class' => 'text-dark']],
+                ['label' => '<i class="bi bi-heart"></i> Os meus favoritos', 'url' => ['/favoritos/index'], 'encode' => false, 'linkOptions' => ['class' => 'text-dark']],
+                '<hr class="dropdown-divider">',
+                Html::beginForm(['/site/logout'], 'post', ['class' => 'px-3'])
+                . Html::submitButton(
+                    '<i class="bi bi-box-arrow-right"></i> Terminar sessão',
+                    ['class' => 'btn btn-link text-decoration-none p-0']
+                )
+                . Html::endForm(),
+            ],
+        ];
     }
 
+    $menuItems = [
+        ['label' => '<i class="bi bi-house-door"></i> Home', 'url' => ['/site/index'], 'encode' => false],
+        ['label' => '<i class="bi bi-info-circle"></i> Sobre', 'url' => ['/site/about'], 'encode' => false],
+        $userItem,
+        ['label' => '<i class="bi bi-cart3"></i> Carrinho', 'url' => ['/carrinhos/index'], 'encode' => false],    ];
+
     echo Nav::widget([
-        'options' => ['class' => 'navbar-nav me-auto mb-2 mb-md-0'],
+        'options' => ['class' => 'navbar-nav ms-auto mb-2 mb-md-0'],
         'items' => $menuItems,
     ]);
-    if (Yii::$app->user->isGuest) {
-        echo Html::tag('div',Html::a('Login',['/site/login'],['class' => ['btn btn-link login text-decoration-none']]),['class' => ['d-flex']]);
-    } else {
-        echo Html::beginForm(['/site/logout'], 'post', ['class' => 'd-flex'])
-            . Html::submitButton(
-                'Logout (' . Yii::$app->user->identity->username . ')',
-                ['class' => 'btn btn-link logout text-decoration-none']
-            )
-            . Html::endForm();
-    }
+
     NavBar::end();
     ?>
 </header>
 
 <main role="main" class="flex-shrink-0">
     <div class="container">
-        <?= Breadcrumbs::widget([
-            'links' => isset($this->params['breadcrumbs']) ? $this->params['breadcrumbs'] : [],
-        ]) ?>
         <?= Alert::widget() ?>
         <?= $content ?>
     </div>

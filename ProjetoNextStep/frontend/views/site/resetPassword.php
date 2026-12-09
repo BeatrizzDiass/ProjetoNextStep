@@ -7,25 +7,34 @@
 use yii\bootstrap5\Html;
 use yii\bootstrap5\ActiveForm;
 
-$this->title = 'Reset password';
+$this->title = 'Redefinir palavra-passe';
 $this->params['breadcrumbs'][] = $this->title;
 ?>
 <div class="site-reset-password">
-    <h1><?= Html::encode($this->title) ?></h1>
+    <div class="row justify-content-center mt-5 pt-5">
+        <div class="col-md-8 col-lg-5">
 
-    <p>Please choose your new password:</p>
+            <div class="card shadow-sm">
+                <div class="card-body p-4">
 
-    <div class="row">
-        <div class="col-lg-5">
-            <?php $form = ActiveForm::begin(['id' => 'reset-password-form']); ?>
+                    <h1 class="h3 mb-2 text-center"><?= Html::encode($this->title) ?></h1>
+                    <p class="text-muted text-center mb-4">Escolhe a tua nova palavra-passe.</p>
 
-                <?= $form->field($model, 'password')->passwordInput(['autofocus' => true]) ?>
+                    <?php $form = ActiveForm::begin(['id' => 'reset-password-form']); ?>
 
-                <div class="form-group">
-                    <?= Html::submitButton('Save', ['class' => 'btn btn-primary']) ?>
+                    <?= $form->field($model, 'password')->passwordInput(['autofocus' => true]) ?>
+
+                    <div class="form-group">
+                        <?= Html::submitButton('Guardar', [
+                            'class' => 'btn w-100',
+                            'style' => 'background-color: var(--bs-gray-400);',
+                        ]) ?>                    </div>
+
+                    <?php ActiveForm::end(); ?>
+
                 </div>
+            </div>
 
-            <?php ActiveForm::end(); ?>
         </div>
     </div>
 </div>

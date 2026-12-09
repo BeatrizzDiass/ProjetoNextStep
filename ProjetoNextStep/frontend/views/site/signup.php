@@ -7,29 +7,43 @@
 use yii\bootstrap5\Html;
 use yii\bootstrap5\ActiveForm;
 
-$this->title = 'Signup';
+$this->title = 'Registar';
 $this->params['breadcrumbs'][] = $this->title;
 ?>
 <div class="site-signup">
-    <h1><?= Html::encode($this->title) ?></h1>
+    <div class="row justify-content-center mt-5 pt-5">
+        <div class="col-md-8 col-lg-5">
 
-    <p>Please fill out the following fields to signup:</p>
+            <div class="card shadow-sm">
+                <div class="card-body p-4">
 
-    <div class="row">
-        <div class="col-lg-5">
-            <?php $form = ActiveForm::begin(['id' => 'form-signup']); ?>
+                    <h1 class="h3 mb-4 text-center"><?= Html::encode($this->title) ?></h1>
 
-                <?= $form->field($model, 'username')->textInput(['autofocus' => true]) ?>
+                    <?php $form = ActiveForm::begin(['id' => 'form-signup']); ?>
 
-                <?= $form->field($model, 'email') ?>
+                    <?= $form->field($model, 'username')->textInput(['autofocus' => true]) ?>
 
-                <?= $form->field($model, 'password')->passwordInput() ?>
+                    <?= $form->field($model, 'email') ?>
 
-                <div class="form-group">
-                    <?= Html::submitButton('Signup', ['class' => 'btn btn-primary', 'name' => 'signup-button']) ?>
+                    <?= $form->field($model, 'password')->passwordInput() ?>
+
+                    <div class="form-group mb-3">
+                        <?= Html::submitButton('Registar', [
+                            'class' => 'btn w-100',
+                            'style' => 'background-color: var(--bs-gray-400);',
+                            'name' => 'signup-button',
+                        ]) ?>
+                    </div>
+
+                    <div class="text-center small" style="color:#999;">
+                        Já tens conta? <?= Html::a('Inicia sessão', ['site/login']) ?>
+                    </div>
+
+                    <?php ActiveForm::end(); ?>
+
                 </div>
+            </div>
 
-            <?php ActiveForm::end(); ?>
         </div>
     </div>
 </div>

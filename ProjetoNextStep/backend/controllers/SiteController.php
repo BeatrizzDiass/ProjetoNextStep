@@ -2,7 +2,17 @@
 
 namespace backend\controllers;
 
+use common\models\Carrinhos;
+use common\models\Categorias;
+use common\models\Comentarios;
+use common\models\Encomendas;
+use common\models\Favoritos;
+use common\models\Linhacarrinhos;
 use common\models\LoginForm;
+use common\models\Marcas;
+use common\models\MetodoPagamentos;
+use common\models\Produtos;
+use common\models\User;
 use Yii;
 use yii\filters\VerbFilter;
 use yii\filters\AccessControl;
@@ -62,7 +72,18 @@ class SiteController extends Controller
      */
     public function actionIndex()
     {
-        return $this->render('index');
+        return $this->render('index', [
+            'carrinhosCount' => Carrinhos::find()->count(),
+            'categoriasCount' => Categorias::find()->count(),
+            'comentariosCount' => Comentarios::find()->count(),
+            'encomendasCount' => Encomendas::find()->count(),
+            'favoritosCount' => Favoritos::find()->count(),
+            'linhacarrinhosCount' => Linhacarrinhos::find()->count(),
+            'marcasCount' => Marcas::find()->count(),
+            'metodopagamentosCount' => MetodoPagamentos::find()->count(),
+            'produtosCount' => Produtos::find()->count(),
+            'userCount' => User::find()->count(),
+        ]);
     }
 
     /**
