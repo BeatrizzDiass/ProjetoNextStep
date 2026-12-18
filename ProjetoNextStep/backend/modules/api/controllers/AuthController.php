@@ -10,7 +10,7 @@ use yii\web\UnauthorizedHttpException;
 use yii\web\NotFoundHttpException;
 use yii\web\ServerErrorHttpException;
 
-class AuthController extends ActiveController
+class AuthController extends Controller
 {
 
     public function behaviors()
@@ -27,15 +27,15 @@ class AuthController extends ActiveController
     public function actionLogin()
     {
         $params = \Yii::$app->request->bodyParams;
-        $username = $params['username'] ?? \Yii::$app->request->post('username');
+        $email = $params['email'] ?? \Yii::$app->request->post('email');
         $password = $params['password'] ?? \Yii::$app->request->post('password');
 
-        if (!$username || !$password) {
-            throw new BadRequestHttpException('Username e password são obrigatórios.');
+        if (!$email || !$password) {
+            throw new BadRequestHttpException('Email e password são obrigatórios.');
         }
 
         $user = User::findOne([
-            'username' => $username,
+            'email' => $email,
             'status' => User::STATUS_ACTIVE
         ]);
 
@@ -44,20 +44,15 @@ class AuthController extends ActiveController
         }
 
         $user->auth_key = \Yii::$app->security->generateRandomString(64);
-
-        \Yii::$app->db->createCommand()->update('user', [
-            'auth_key' => $user->auth_key
-        ], ['id' => $user->id])->execute();
+        $user->updateAttributes(['auth_key' => $user->auth_key]);
 
         return [
             'id' => $user->id,
             'username' => $user->username,
             'email' => $user->email,
             'token' => $user->auth_key,
-
         ];
     }
-
     // POST /api/auth/register
     public function actionRegister()
     {
