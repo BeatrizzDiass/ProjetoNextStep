@@ -27,15 +27,15 @@ class AuthController extends Controller
     public function actionLogin()
     {
         $params = \Yii::$app->request->bodyParams;
-        $email = $params['email'] ?? \Yii::$app->request->post('email');
+        $username = $params['username'] ?? \Yii::$app->request->post('username');
         $password = $params['password'] ?? \Yii::$app->request->post('password');
 
-        if (!$email || !$password) {
-            throw new BadRequestHttpException('Email e password são obrigatórios.');
+        if (!$username || !$password) {
+            throw new BadRequestHttpException('Username e password são obrigatórios.');
         }
 
         $user = User::findOne([
-            'email' => $email,
+            'username' => $username,
             'status' => User::STATUS_ACTIVE
         ]);
 
@@ -44,13 +44,17 @@ class AuthController extends Controller
         }
 
         $user->auth_key = \Yii::$app->security->generateRandomString(64);
-        $user->updateAttributes(['auth_key' => $user->auth_key]);
+
+        \Yii::$app->db->createCommand()->update('user', [
+            'auth_key' => $user->auth_key
+        ], ['id' => $user->id])->execute();
 
         return [
             'id' => $user->id,
             'username' => $user->username,
             'email' => $user->email,
             'token' => $user->auth_key,
+
         ];
     }
     // POST /api/auth/register
