@@ -43,7 +43,7 @@ class AuthController extends Controller
             throw new UnauthorizedHttpException('Credenciais inválidas.');
         }
 
-        $user->auth_key = \Yii::$app->security->generateRandomString(64);
+        $user->generateAuthKey();
 
         \Yii::$app->db->createCommand()->update('user', [
             'auth_key' => $user->auth_key
