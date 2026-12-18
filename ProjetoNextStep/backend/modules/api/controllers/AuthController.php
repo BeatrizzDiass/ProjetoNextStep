@@ -43,20 +43,23 @@ class AuthController extends Controller
             throw new UnauthorizedHttpException('Credenciais inválidas.');
         }
 
-        $user->generateAuthKey();
+        // só gera se ainda não existir
+        if (empty($user->auth_key)) {
+            $user->generateAuthKey();
 
-        \Yii::$app->db->createCommand()->update('user', [
-            'auth_key' => $user->auth_key
-        ], ['id' => $user->id])->execute();
+            \Yii::$app->db->createCommand()->update('user', [
+                'auth_key' => $user->auth_key
+            ], ['id' => $user->id])->execute();
+        }
 
         return [
             'id' => $user->id,
             'username' => $user->username,
             'email' => $user->email,
             'token' => $user->auth_key,
-
         ];
     }
+
     // POST /api/auth/register
     public function actionRegister()
     {
