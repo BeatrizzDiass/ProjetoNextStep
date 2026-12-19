@@ -21,10 +21,10 @@ class LinhacarrinhoController extends \yii\rest\ActiveController
     }
 
     // GET /api/linhascarrinho/carrinho/{carrinho_id}
-    public function actionGetlinhascarrinho($carrinho_id)
+    public function actionGetlinhascarrinho($carrinhos_id)
     {
         return $this->modelClass::find()
-            ->where(['carrinho_id' => $carrinho_id])
+            ->where(['carrinhos_id' => $carrinhos_id])
             ->all();
     }
 
