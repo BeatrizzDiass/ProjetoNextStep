@@ -185,7 +185,7 @@ return [
                 [
                     'class' => 'yii\rest\UrlRule',
                     'controller' => ['api/linhacarrinho'],
-                    'pluralize' => true,
+                    'pluralize' => false,
                     'extraPatterns' => [
                         'GET carrinho/<carrinhos_id:\d+>' => 'getlinhascarrinho',
                     ],

@@ -76,6 +76,7 @@ class ComentarioController extends \yii\rest\ActiveController
             $recs->descricao = $novo_comentario;
             $recs->dataCriacao = $nova_dataCriacao;
             $recs->save();
+            return $recs;
         }
         else{
             throw new \yii\web\NotFoundHttpException('Comentário não encontrado.');
