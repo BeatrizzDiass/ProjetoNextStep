@@ -60,7 +60,8 @@ class CarrinhoController extends \yii\rest\ActiveController
         $produtos_id = (int) $id; // aqui o $id passa a ser o id do PRODUTO
         $quantidade = (int) (\Yii::$app->request->post('quantidade') ?: 1);
 
-        if (Produtos::findOne($produtos_id) === null) {
+        $produto = Produtos::findOne($produtos_id);
+        if ($produto === null) {
             throw new \yii\web\NotFoundHttpException('Produto não encontrado.');
         }
         if ($quantidade < 1) {
@@ -88,6 +89,9 @@ class CarrinhoController extends \yii\rest\ActiveController
         } else {
             $linha->quantidade += $quantidade;
         }
+
+        $linha->precounitario = (float) $produto->preco;
+        $linha->total = $linha->precounitario * $linha->quantidade;
 
         if (!$linha->save()) {
             \Yii::$app->response->statusCode = 400;
