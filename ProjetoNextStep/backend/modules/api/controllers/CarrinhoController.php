@@ -54,12 +54,10 @@ class CarrinhoController extends \yii\rest\ActiveController
         return $this->formatarCarrinho($carrinho);
     }
 
-    // POST /api/carrinhos/{id}/produtos
+// POST /api/carrinhos/{produtos_id}/produtos
     public function actionPostprodutocarrinho($id)
     {
-        $carrinho = $this->encontrarCarrinho($id);
-
-        $produtos_id = \Yii::$app->request->post('produtos_id');
+        $produtos_id = (int) $id; // aqui o $id passa a ser o id do PRODUTO
         $quantidade = (int) (\Yii::$app->request->post('quantidade') ?: 1);
 
         if (Produtos::findOne($produtos_id) === null) {
@@ -69,7 +67,18 @@ class CarrinhoController extends \yii\rest\ActiveController
             throw new \yii\web\BadRequestHttpException('A quantidade tem de ser pelo menos 1.');
         }
 
-        // se o produto já está no carrinho, soma a quantidade
+        $carrinho = Carrinhos::findOne(['user_id' => \Yii::$app->user->id, 'estado' => self::ESTADO_ATIVO]);
+
+        if ($carrinho === null) {
+            $carrinho = new Carrinhos();
+            $carrinho->user_id = \Yii::$app->user->id;
+            $carrinho->estado = self::ESTADO_ATIVO;
+            if (!$carrinho->save()) {
+                \Yii::$app->response->statusCode = 400;
+                return $carrinho->errors;
+            }
+        }
+
         $linha = Linhacarrinhos::findOne(['carrinhos_id' => $carrinho->id, 'produtos_id' => $produtos_id]);
         if ($linha === null) {
             $linha = new Linhacarrinhos();
