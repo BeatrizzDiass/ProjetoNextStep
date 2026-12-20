@@ -6,7 +6,7 @@ use yii\filters\auth\QueryParamAuth;
 
 class LinhacarrinhoController extends \yii\rest\ActiveController
 {
-    public $modelClass = 'common\models\Linhascarrinho';
+    public $modelClass = 'common\models\Linhacarrinhos';
 
     public function behaviors()
     {
@@ -31,7 +31,7 @@ class LinhacarrinhoController extends \yii\rest\ActiveController
     // POST /api/linhascarrinho   body: carrinho_id, produtos_id, quantidade
     public function actionPostlinhacarrinho()
     {
-        $carrinho_id = \Yii::$app->request->post('carrinho_id');
+        $carrinhos_id = \Yii::$app->request->post('carrinhos_id');
         $produtos_id = \Yii::$app->request->post('produtos_id');
         $quantidade = (int) (\Yii::$app->request->post('quantidade') ?: 1);
 
@@ -44,10 +44,10 @@ class LinhacarrinhoController extends \yii\rest\ActiveController
         }
 
         // se o produto já está no carrinho, soma a quantidade
-        $linha = $this->modelClass::findOne(['carrinho_id' => $carrinho_id, 'produtos_id' => $produtos_id]);
+        $linha = $this->modelClass::findOne(['carrinho_id' => $carrinhos_id, 'produtos_id' => $produtos_id]);
         if ($linha === null) {
             $linha = new $this->modelClass;
-            $linha->carrinho_id = $carrinho_id;
+            $linha->carrinho_id = $carrinhos_id;
             $linha->produtos_id = $produtos_id;
             $linha->quantidade = $quantidade;
         } else {
