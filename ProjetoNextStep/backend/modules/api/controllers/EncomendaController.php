@@ -101,13 +101,43 @@ class EncomendaController extends \yii\rest\ActiveController
         return null;
     }
 
-    // Encomendas de um utilizador
-    // URL: GET /api/encomendas/user/{user_id}
+// Encomendas de um utilizador, com os produtos
+// URL: GET /api/encomendas/user/{user_id}
     public function actionGetencomendasuser($user_id)
     {
-        return $this->modelClass::find()
+        // cada utilizador só pode ver as suas encomendas
+        if ((int) $user_id !== (int) \Yii::$app->user->id) {
+            throw new \yii\web\ForbiddenHttpException('Sem permissão.');
+        }
+
+        $encomendas = $this->modelClass::find()
             ->where(['user_id' => $user_id])
             ->orderBy(['id' => SORT_DESC])
             ->all();
+
+        $resultado = [];
+        foreach ($encomendas as $encomenda) {
+            $linhas = [];
+            $linhascarrinho = Linhascarrinho::find()
+                ->where(['carrinho_id' => $encomenda->carrinhos_id])
+                ->all();
+
+            foreach ($linhascarrinho as $linha) {
+                $produto = Produtos::findOne($linha->produtos_id);
+                $linhas[] = [
+                    'produtos_id' => (int) $linha->produtos_id,
+                    'produto_nome' => $produto ? $produto->nome : 'Produto removido',
+                    'quantidade' => (int) $linha->quantidade,
+                ];
+            }
+
+            $resultado[] = [
+                'id' => $encomenda->id,
+                'total' => (float) $encomenda->total,
+                'linhas' => $linhas,
+            ];
+        }
+
+        return $resultado;
     }
 }

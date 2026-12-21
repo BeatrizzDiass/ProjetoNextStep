@@ -57,7 +57,7 @@ class CarrinhoController extends \yii\rest\ActiveController
 // POST /api/carrinhos/{produtos_id}/produtos
     public function actionPostprodutocarrinho($id)
     {
-        $produtos_id = (int) $id; // aqui o $id passa a ser o id do PRODUTO
+        $produtos_id = (int) $id;
         $quantidade = (int) (\Yii::$app->request->post('quantidade') ?: 1);
 
         $produto = Produtos::findOne($produtos_id);
@@ -66,6 +66,9 @@ class CarrinhoController extends \yii\rest\ActiveController
         }
         if ($quantidade < 1) {
             throw new \yii\web\BadRequestHttpException('A quantidade tem de ser pelo menos 1.');
+        }
+        if ($quantidade > $produto->stock) {
+            throw new \yii\web\BadRequestHttpException('Stock insuficiente.');
         }
 
         $carrinho = Carrinhos::findOne(['user_id' => \Yii::$app->user->id, 'estado' => "pago"]);
@@ -98,19 +101,10 @@ class CarrinhoController extends \yii\rest\ActiveController
             return $linha->errors;
         }
 
-        $linha->precounitario = (float) $produto->preco;
-        $linha->total = $linha->precounitario * $linha->quantidade;
-        $linha->save();
-
-        $produto->stock = $produto->stock - $quantidade;
-        $produto->save();
-
-
 
         \Yii::$app->response->statusCode = 201;
         return $this->formatarCarrinho($carrinho);
     }
-
     // PUT /api/carrinhos/{id}/produtos/{produtos_id}
     public function actionPutprodutocarrinho($id, $produtos_id)
     {
@@ -127,6 +121,7 @@ class CarrinhoController extends \yii\rest\ActiveController
             $linha->delete();
         } else {
             $linha->quantidade = $quantidade;
+            $linha->total = $linha->precounitario * $quantidade;
             if (!$linha->save()) {
                 \Yii::$app->response->statusCode = 400;
                 return $linha->errors;
