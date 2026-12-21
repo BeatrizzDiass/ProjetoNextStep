@@ -29,7 +29,7 @@ class EncomendaController extends \yii\rest\ActiveController
         $carrinhos_id = \Yii::$app->request->post('carrinhos_id');
 
         $linhascarrinho = Linhascarrinho::find()
-            ->where(['carrinho_id' => $carrinhos_id])
+            ->where(['carrinhos_id' => $carrinhos_id])
             ->all();
 
         if (empty($linhascarrinho)) {
@@ -51,7 +51,7 @@ class EncomendaController extends \yii\rest\ActiveController
 
         // 2. gravar a encomenda (total calculado no servidor)
         $encomendasmodel = new $this->modelClass;
-        $encomendasmodel->dataCriacao = date('Y-m-d H:i:s');
+        $encomendasmodel->dataEncomenda = date('Y-m-d H:i:s');
         $encomendasmodel->total = $total;
         $encomendasmodel->user_id = \Yii::$app->request->post('user_id');
         $encomendasmodel->metodopagamentos_id = \Yii::$app->request->post('metodopagamentos_id');
@@ -84,7 +84,7 @@ class EncomendaController extends \yii\rest\ActiveController
 
         // repor o stock com base nas linhas do carrinho da encomenda
         $linhascarrinho = Linhascarrinho::find()
-            ->where(['carrinho_id' => $encomenda->carrinhos_id])
+            ->where(['carrinhos_id' => $encomenda->carrinhos_id])
             ->all();
 
         foreach ($linhascarrinho as $linha) {
@@ -119,7 +119,7 @@ class EncomendaController extends \yii\rest\ActiveController
         foreach ($encomendas as $encomenda) {
             $linhas = [];
             $linhascarrinho = Linhascarrinho::find()
-                ->where(['carrinho_id' => $encomenda->carrinhos_id])
+                ->where(['carrinhos_id' => $encomenda->carrinhos_id])
                 ->all();
 
             foreach ($linhascarrinho as $linha) {
