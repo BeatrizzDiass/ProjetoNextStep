@@ -1,7 +1,7 @@
 <?php
 namespace backend\modules\api\controllers;
 
-use common\models\Linhascarrinho;
+use common\models\Linhacarrinhos;
 use common\models\Produtos;
 use yii\filters\auth\QueryParamAuth;
 
@@ -28,7 +28,7 @@ class EncomendaController extends \yii\rest\ActiveController
     {
         $carrinhos_id = \Yii::$app->request->post('carrinhos_id');
 
-        $linhascarrinho = Linhascarrinho::find()
+        $linhascarrinho = Linhascarrinhos::find()
             ->where(['carrinhos_id' => $carrinhos_id])
             ->all();
 
@@ -83,7 +83,7 @@ class EncomendaController extends \yii\rest\ActiveController
         }
 
         // repor o stock com base nas linhas do carrinho da encomenda
-        $linhascarrinho = Linhascarrinho::find()
+        $linhascarrinho = Linhascarrinhos::find()
             ->where(['carrinhos_id' => $encomenda->carrinhos_id])
             ->all();
 
@@ -118,7 +118,7 @@ class EncomendaController extends \yii\rest\ActiveController
         $resultado = [];
         foreach ($encomendas as $encomenda) {
             $linhas = [];
-            $linhascarrinho = Linhascarrinho::find()
+            $linhascarrinho = Linhascarrinhos::find()
                 ->where(['carrinhos_id' => $encomenda->carrinhos_id])
                 ->all();
 
@@ -133,6 +133,7 @@ class EncomendaController extends \yii\rest\ActiveController
 
             $resultado[] = [
                 'id' => $encomenda->id,
+                'dataEncomenda' => $encomenda->dataEncomenda,
                 'total' => (float) $encomenda->total,
                 'linhas' => $linhas,
             ];
