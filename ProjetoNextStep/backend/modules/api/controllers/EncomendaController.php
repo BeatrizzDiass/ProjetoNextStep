@@ -28,7 +28,7 @@ class EncomendaController extends \yii\rest\ActiveController
     {
         $carrinhos_id = \Yii::$app->request->post('carrinhos_id');
 
-        $linhascarrinho = Linhascarrinhos::find()
+        $linhascarrinho = Linhacarrinhos::find()
             ->where(['carrinhos_id' => $carrinhos_id])
             ->all();
 
@@ -83,7 +83,7 @@ class EncomendaController extends \yii\rest\ActiveController
         }
 
         // repor o stock com base nas linhas do carrinho da encomenda
-        $linhascarrinho = Linhascarrinhos::find()
+        $linhascarrinho = Linhacarrinhos::find()
             ->where(['carrinhos_id' => $encomenda->carrinhos_id])
             ->all();
 
@@ -118,7 +118,7 @@ class EncomendaController extends \yii\rest\ActiveController
         $resultado = [];
         foreach ($encomendas as $encomenda) {
             $linhas = [];
-            $linhascarrinho = Linhascarrinhos::find()
+            $linhascarrinho = Linhacarrinhos::find()
                 ->where(['carrinhos_id' => $encomenda->carrinhos_id])
                 ->all();
 
