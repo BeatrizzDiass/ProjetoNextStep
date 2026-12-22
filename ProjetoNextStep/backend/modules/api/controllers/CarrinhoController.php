@@ -39,12 +39,12 @@ class CarrinhoController extends \yii\rest\ActiveController
             throw new \yii\web\ForbiddenHttpException('Não podes ver o carrinho de outro utilizador.');
         }
 
-        $carrinho = Carrinhos::findOne(['user_id' => $user_id, 'estado' => "pago"]);
+        $carrinho = Carrinhos::findOne(['user_id' => $user_id, 'estado' => self::ESTADO_ATIVO]);
 
         if ($carrinho === null) {
             $carrinho = new Carrinhos();
             $carrinho->user_id = $user_id;
-            $carrinho->estado = "pago";
+            $carrinho->estado = self::ESTADO_ATIVO;
             if (!$carrinho->save()) {
                 \Yii::$app->response->statusCode = 400;
                 return $carrinho->errors;
@@ -71,12 +71,12 @@ class CarrinhoController extends \yii\rest\ActiveController
             throw new \yii\web\BadRequestHttpException('Stock insuficiente.');
         }
 
-        $carrinho = Carrinhos::findOne(['user_id' => \Yii::$app->user->id, 'estado' => "pago"]);
+        $carrinho = Carrinhos::findOne(['user_id' => \Yii::$app->user->id, 'estado' => self::ESTADO_ATIVO]);
 
         if ($carrinho === null) {
             $carrinho = new Carrinhos();
             $carrinho->user_id = \Yii::$app->user->id;
-            $carrinho->estado = "pago";
+            $carrinho->estado = self::ESTADO_ATIVO;
             if (!$carrinho->save()) {
                 \Yii::$app->response->statusCode = 400;
                 return $carrinho->errors;
@@ -173,7 +173,7 @@ class CarrinhoController extends \yii\rest\ActiveController
         $carrinho = Carrinhos::findOne([
             'id' => $id,
             'user_id' => \Yii::$app->user->id,
-            'estado' => "pago",
+            'estado' => self::ESTADO_ATIVO,
         ]);
         if ($carrinho === null) {
             throw new \yii\web\NotFoundHttpException('Carrinho não encontrado ou já não está ativo.');

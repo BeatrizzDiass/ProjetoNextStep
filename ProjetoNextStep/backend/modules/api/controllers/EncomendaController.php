@@ -62,6 +62,9 @@ class EncomendaController extends \yii\rest\ActiveController
             return $encomendasmodel->errors;
         }
 
+        // o carrinho fica fechado: as suas linhas passam a ser as desta encomenda
+        \common\models\Carrinhos::updateAll(['estado' => 'pago'], ['id' => $carrinhos_id]);
+
         // 3. descontar o stock
         foreach ($linhascarrinho as $linha) {
             $produto = Produtos::findOne($linha->produtos_id);
@@ -127,14 +130,18 @@ class EncomendaController extends \yii\rest\ActiveController
                 $linhas[] = [
                     'produtos_id' => (int) $linha->produtos_id,
                     'produto_nome' => $produto ? $produto->nome : 'Produto removido',
+                    'imagem' => $produto ? $produto->imagem : null,
                     'quantidade' => (int) $linha->quantidade,
                 ];
             }
 
             $resultado[] = [
-                'id' => $encomenda->id,
+                'id' => (int) $encomenda->id,
                 'dataEncomenda' => $encomenda->dataEncomenda,
                 'total' => (float) $encomenda->total,
+                'user_id' => (int) $encomenda->user_id,
+                'metodopagamentos_id' => (int) $encomenda->metodopagamentos_id,
+                'carrinhos_id' => (int) $encomenda->carrinhos_id,
                 'linhas' => $linhas,
             ];
         }
