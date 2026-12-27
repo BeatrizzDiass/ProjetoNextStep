@@ -2,6 +2,7 @@
 namespace backend\modules\api\controllers;
 
 use common\models\Carrinhos;
+use common\models\Encomendas;
 use common\models\Linhacarrinhos;
 use common\models\Produtos;
 use yii\filters\auth\QueryParamAuth;
@@ -150,12 +151,31 @@ class CarrinhoController extends \yii\rest\ActiveController
     {
         $carrinho = $this->encontrarCarrinho($id);
 
-        if (!Linhacarrinhos::find()->where(['carrinhos_id' => $carrinho->id])->exists()) {
+        $linhas = Linhacarrinhos::findAll(['carrinhos_id' => $carrinho->id]);
+        if (empty($linhas)) {
             throw new \yii\web\BadRequestHttpException('O carrinho está vazio.');
         }
 
-        // AQUI: cria a encomenda (model Encomendas) com as linhas do carrinho, se ainda não o fazes noutro sítio
+        // 1. calcular o total
+        $total = 0;
+        foreach ($linhas as $linha) {
+            $total += $linha->total;
+        }
 
+        // 2. criar a encomenda
+        $encomenda = new Encomendas();
+        $encomenda->dataEncomenda = date('Y-m-d H:i:s');
+        $encomenda->total = $total;
+        $encomenda->user_id = \Yii::$app->user->id;
+        $encomenda->metodopagamentos_id = (int) \Yii::$app->request->post('metodopagamentos_id');
+        $encomenda->carrinhos_id = $carrinho->id;
+
+        if (!$encomenda->save()) {
+            \Yii::$app->response->statusCode = 400;
+            return $encomenda->errors;
+        }
+
+        // 3. marcar o carrinho como pago
         $carrinho->estado = self::ESTADO_PAGO;
         if (!$carrinho->save()) {
             \Yii::$app->response->statusCode = 400;
