@@ -33,76 +33,53 @@ class CarrinhoController extends \yii\rest\ActiveController
     }
 
     // GET /api/carrinhos/user/{user_id}
-    // Devolve o carrinho ATIVO do utilizador (cria um novo se não existir)
     public function actionGetcarrinhouser($user_id)
     {
         if ((int) \Yii::$app->user->id !== (int) $user_id) {
             throw new \yii\web\ForbiddenHttpException('Não podes ver o carrinho de outro utilizador.');
         }
 
-        $carrinho = Carrinhos::findOne(['user_id' => $user_id, 'estado' => self::ESTADO_ATIVO]);
-
-        if ($carrinho === null) {
-            $carrinho = new Carrinhos();
-            $carrinho->user_id = $user_id;
-            $carrinho->estado = self::ESTADO_ATIVO;
-            if (!$carrinho->save()) {
-                \Yii::$app->response->statusCode = 400;
-                return $carrinho->errors;
-            }
-        }
-
-        return $this->formatarCarrinho($carrinho);
+        return $this->formatarCarrinho($this->obterCarrinhoAtivo());
     }
 
-// POST /api/carrinhos/{produtos_id}/produtos
-    // POST /api/carrinhos/{id}/finalizar
-    public function actionPostfinalizar($id)
+    // POST /api/carrinhos/{produtos_id}/produtos
+    public function actionPostprodutocarrinho($id)
     {
-        $carrinho = $this->encontrarCarrinho($id);
+        $produtos_id = (int) $id;
+        $quantidade = (int) (\Yii::$app->request->post('quantidade') ?: 1);
 
-        $linhas = Linhacarrinhos::findAll(['carrinhos_id' => $carrinho->id]);
-        if (empty($linhas)) {
-            throw new \yii\web\BadRequestHttpException('O carrinho está vazio.');
+        $produto = Produtos::findOne($produtos_id);
+        if ($produto === null) {
+            throw new \yii\web\NotFoundHttpException('Produto não encontrado.');
+        }
+        if ($quantidade < 1) {
+            throw new \yii\web\BadRequestHttpException('A quantidade tem de ser pelo menos 1.');
+        }
+        if ($quantidade > $produto->stock) {
+            throw new \yii\web\BadRequestHttpException('Stock insuficiente.');
         }
 
-        // 1. verificar o stock e calcular o total
-        $total = 0;
-        foreach ($linhas as $linha) {
-            $produto = Produtos::findOne($linha->produtos_id);
-            if ($produto === null || $produto->stock < $linha->quantidade) {
-                throw new \yii\web\BadRequestHttpException('Stock insuficiente.');
-            }
-            $total += $linha->total;
+        $carrinho = $this->obterCarrinhoAtivo();
+
+        $linha = Linhacarrinhos::findOne(['carrinhos_id' => $carrinho->id, 'produtos_id' => $produtos_id]);
+        if ($linha === null) {
+            $linha = new Linhacarrinhos();
+            $linha->carrinhos_id = $carrinho->id;
+            $linha->produtos_id = $produtos_id;
+            $linha->quantidade = $quantidade;
+        } else {
+            $linha->quantidade += $quantidade;
         }
 
-        // 2. criar a encomenda
-        $encomenda = new Encomendas();
-        $encomenda->dataEncomenda = date('Y-m-d H:i:s');
-        $encomenda->total = $total;
-        $encomenda->user_id = \Yii::$app->user->id;
-        $encomenda->metodopagamentos_id = (int) \Yii::$app->request->post('metodopagamentos_id');
-        $encomenda->carrinhos_id = $carrinho->id;
+        $linha->precounitario = (float) $produto->preco;
+        $linha->total = $linha->precounitario * $linha->quantidade;
 
-        if (!$encomenda->save()) {
+        if (!$linha->save()) {
             \Yii::$app->response->statusCode = 400;
-            return $encomenda->errors;
+            return $linha->errors;
         }
 
-        // 3. marcar o carrinho como pago
-        $carrinho->estado = self::ESTADO_PAGO;
-        if (!$carrinho->save()) {
-            \Yii::$app->response->statusCode = 400;
-            return $carrinho->errors;
-        }
-
-        // 4. descontar o stock
-        foreach ($linhas as $linha) {
-            $produto = Produtos::findOne($linha->produtos_id);
-            $produto->stock -= $linha->quantidade;
-            $produto->save(false);
-        }
-
+        \Yii::$app->response->statusCode = 201;
         return $this->formatarCarrinho($carrinho);
     }
 
@@ -117,7 +94,6 @@ class CarrinhoController extends \yii\rest\ActiveController
             throw new \yii\web\NotFoundHttpException('Produto não está no carrinho.');
         }
 
-        // quantidade 0 ou menos remove a linha
         if ($quantidade < 1) {
             $linha->delete();
         } else {
@@ -146,49 +122,70 @@ class CarrinhoController extends \yii\rest\ActiveController
     }
 
     // POST /api/carrinhos/{id}/finalizar
-    // Chamar quando a encomenda fica feita: o carrinho passa a 'pago'
     public function actionPostfinalizar($id)
     {
-        try {
-            $carrinho = $this->encontrarCarrinho($id);
+        $carrinho = $this->encontrarCarrinho($id);
 
-            $linhas = Linhacarrinhos::findAll(['carrinhos_id' => $carrinho->id]);
-            if (empty($linhas)) {
-                throw new \yii\web\BadRequestHttpException('O carrinho está vazio.');
-            }
-
-            $total = 0;
-            foreach ($linhas as $linha) {
-                $total += $linha->total;
-            }
-
-            $encomenda = new Encomendas();
-            $encomenda->dataEncomenda = date('Y-m-d H:i:s');
-            $encomenda->total = $total;
-            $encomenda->user_id = \Yii::$app->user->id;
-            $encomenda->metodopagamentos_id = (int) \Yii::$app->request->post('metodopagamentos_id');
-            $encomenda->carrinhos_id = $carrinho->id;
-
-            if (!$encomenda->save()) {
-                \Yii::$app->response->statusCode = 400;
-                return $encomenda->errors;
-            }
-
-            $carrinho->estado = self::ESTADO_PAGO;
-            if (!$carrinho->save()) {
-                \Yii::$app->response->statusCode = 400;
-                return $carrinho->errors;
-            }
-
-            return $this->formatarCarrinho($carrinho);
-        } catch (\Throwable $e) {
-            \Yii::$app->response->statusCode = 400;
-            return ['erro' => $e->getMessage(), 'ficheiro' => $e->getFile(), 'linha' => $e->getLine()];
+        $linhas = Linhacarrinhos::findAll(['carrinhos_id' => $carrinho->id]);
+        if (empty($linhas)) {
+            throw new \yii\web\BadRequestHttpException('O carrinho está vazio.');
         }
+
+        $total = 0;
+        foreach ($linhas as $linha) {
+            $produto = Produtos::findOne($linha->produtos_id);
+            if ($produto === null || $produto->stock < $linha->quantidade) {
+                throw new \yii\web\BadRequestHttpException('Stock insuficiente.');
+            }
+            $total += $linha->total;
+        }
+
+        $encomenda = new Encomendas();
+        $encomenda->dataEncomenda = date('Y-m-d H:i:s');
+        $encomenda->total = $total;
+        $encomenda->user_id = \Yii::$app->user->id;
+        $encomenda->metodopagamentos_id = (int) \Yii::$app->request->post('metodopagamentos_id');
+        $encomenda->carrinhos_id = $carrinho->id;
+
+        if (!$encomenda->save()) {
+            \Yii::$app->response->statusCode = 400;
+            return $encomenda->errors;
+        }
+
+        $carrinho->estado = self::ESTADO_PAGO;
+        if (!$carrinho->save()) {
+            \Yii::$app->response->statusCode = 400;
+            return $carrinho->errors;
+        }
+
+        foreach ($linhas as $linha) {
+            $produto = Produtos::findOne($linha->produtos_id);
+            $produto->stock -= $linha->quantidade;
+            $produto->save(false);
+        }
+
+        return $this->formatarCarrinho($carrinho);
     }
+
     // ---------- auxiliares ----------
 
-    // só encontra carrinhos ativos que pertencem ao utilizador autenticado
+    // devolve o carrinho ativo do utilizador (cria um se não existir)
+    private function obterCarrinhoAtivo()
+    {
+        $carrinho = Carrinhos::findOne(['user_id' => \Yii::$app->user->id, 'estado' => self::ESTADO_ATIVO]);
+
+        if ($carrinho === null) {
+            $carrinho = new Carrinhos();
+            $carrinho->user_id = \Yii::$app->user->id;
+            $carrinho->estado = self::ESTADO_ATIVO;
+            if (!$carrinho->save()) {
+                throw new \yii\web\BadRequestHttpException('Não foi possível criar o carrinho.');
+            }
+        }
+
+        return $carrinho;
+    }
+
     private function encontrarCarrinho($id)
     {
         $carrinho = Carrinhos::findOne([
@@ -202,13 +199,12 @@ class CarrinhoController extends \yii\rest\ActiveController
         return $carrinho;
     }
 
-    // devolve o carrinho com as linhas e o total calculado no servidor
     private function formatarCarrinho($carrinho)
     {
         $linhas = [];
         $total = 0;
 
-        foreach (Linhacarrinhos::find()->where(['carrinhos_id' => $carrinho->id])->all() as $linha) {
+        foreach (Linhacarrinhos::findAll(['carrinhos_id' => $carrinho->id]) as $linha) {
             $produto = Produtos::findOne($linha->produtos_id);
             $preco = $produto ? (float) $produto->preco : 0;
             $subtotal = $preco * $linha->quantidade;
