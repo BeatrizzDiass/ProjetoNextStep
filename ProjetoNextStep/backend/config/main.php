@@ -179,7 +179,7 @@ return [
                         'PUT <id:\d+>/produtos/<produtos_id:\d+>' => 'putprodutocarrinho',
                         'DELETE <id:\d+>/produtos/<produtos_id:\d+>' => 'deleteprodutocarrinho',
 
-                        'POST <id:\d+>/finalizar' => 'finalizar',
+                        'POST <id:\d+>/finalizar' => 'postfinalizar',
                     ],
                 ],
 
