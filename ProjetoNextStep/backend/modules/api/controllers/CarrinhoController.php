@@ -149,42 +149,43 @@ class CarrinhoController extends \yii\rest\ActiveController
     // Chamar quando a encomenda fica feita: o carrinho passa a 'pago'
     public function actionPostfinalizar($id)
     {
-        $carrinho = $this->encontrarCarrinho($id);
+        try {
+            $carrinho = $this->encontrarCarrinho($id);
 
-        $linhas = Linhacarrinhos::findAll(['carrinhos_id' => $carrinho->id]);
-        if (empty($linhas)) {
-            throw new \yii\web\BadRequestHttpException('O carrinho está vazio.');
-        }
+            $linhas = Linhacarrinhos::findAll(['carrinhos_id' => $carrinho->id]);
+            if (empty($linhas)) {
+                throw new \yii\web\BadRequestHttpException('O carrinho está vazio.');
+            }
 
-        // 1. calcular o total
-        $total = 0;
-        foreach ($linhas as $linha) {
-            $total += $linha->total;
-        }
+            $total = 0;
+            foreach ($linhas as $linha) {
+                $total += $linha->total;
+            }
 
-        // 2. criar a encomenda
-        $encomenda = new Encomendas();
-        $encomenda->dataEncomenda = date('Y-m-d H:i:s');
-        $encomenda->total = $total;
-        $encomenda->user_id = \Yii::$app->user->id;
-        $encomenda->metodopagamentos_id = (int) \Yii::$app->request->post('metodopagamentos_id');
-        $encomenda->carrinhos_id = $carrinho->id;
+            $encomenda = new Encomendas();
+            $encomenda->dataEncomenda = date('Y-m-d H:i:s');
+            $encomenda->total = $total;
+            $encomenda->user_id = \Yii::$app->user->id;
+            $encomenda->metodopagamentos_id = (int) \Yii::$app->request->post('metodopagamentos_id');
+            $encomenda->carrinhos_id = $carrinho->id;
 
-        if (!$encomenda->save()) {
+            if (!$encomenda->save()) {
+                \Yii::$app->response->statusCode = 400;
+                return $encomenda->errors;
+            }
+
+            $carrinho->estado = self::ESTADO_PAGO;
+            if (!$carrinho->save()) {
+                \Yii::$app->response->statusCode = 400;
+                return $carrinho->errors;
+            }
+
+            return $this->formatarCarrinho($carrinho);
+        } catch (\Throwable $e) {
             \Yii::$app->response->statusCode = 400;
-            return $encomenda->errors;
+            return ['erro' => $e->getMessage(), 'ficheiro' => $e->getFile(), 'linha' => $e->getLine()];
         }
-
-        // 3. marcar o carrinho como pago
-        $carrinho->estado = self::ESTADO_PAGO;
-        if (!$carrinho->save()) {
-            \Yii::$app->response->statusCode = 400;
-            return $carrinho->errors;
-        }
-
-        return $this->formatarCarrinho($carrinho);
     }
-
     // ---------- auxiliares ----------
 
     // só encontra carrinhos ativos que pertencem ao utilizador autenticado
