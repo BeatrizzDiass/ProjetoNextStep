@@ -41,7 +41,7 @@ class Encomendas extends \yii\db\ActiveRecord
             [['dataEncomenda'], 'safe'],
             [['total'], 'number'],
             [['user_id', 'metodopagamentos_id', 'carrinhos_id'], 'integer'],
-            [['metodopagamentos_id'], 'exist', 'skipOnError' => true, 'targetClass' => Metodopagamentos::class, 'targetAttribute' => ['metodopagamentos_id' => 'id']],
+            [['metodopagamentos_id'], 'exist', 'skipOnError' => true, 'targetClass' => MetodoPagamentos::class, 'targetAttribute' => ['metodopagamentos_id' => 'id']],
             [['user_id'], 'exist', 'skipOnError' => true, 'targetClass' => User::class, 'targetAttribute' => ['user_id' => 'id']],
         ];
     }
