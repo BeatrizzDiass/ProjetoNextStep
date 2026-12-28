@@ -210,13 +210,7 @@ class CarrinhoController extends \yii\rest\ActiveController
             $subtotal = $preco * $linha->quantidade;
             $total += $subtotal;
 
-            $linhas[] = [
-                'produtos_id' => $linha->produtos_id,
-                'nome' => $produto->nome ?? null,
-                'preco' => $preco,
-                'quantidade' => $linha->quantidade,
-                'subtotal' => $subtotal,
-            ];
+            $linhas[] = $linha->attributes;
         }
 
         return [
