@@ -94,6 +94,11 @@ class CarrinhoController extends \yii\rest\ActiveController
             throw new \yii\web\NotFoundHttpException('Produto não está no carrinho.');
         }
 
+        $jaNoCarrinho = $linha ? $linha->quantidade : 0;
+        if ($jaNoCarrinho + $quantidade > $produto->stock) {
+            throw new \yii\web\BadRequestHttpException('Stock insuficiente.');
+        }
+
         if ($quantidade < 1) {
             $linha->delete();
         } else {
